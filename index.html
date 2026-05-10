@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>FutureDine AR Restaurant</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Model Viewer -->
+  <script type="module"
+    src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js">
+  </script>
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      font-family:'Inter',sans-serif;
+      background:#050505;
+      color:white;
+      overflow-x:hidden;
+    }
+
+    body::before{
+      content:'';
+      position:fixed;
+      inset:0;
+      background:
+      radial-gradient(circle at top left, rgba(255,140,0,0.15), transparent 35%),
+      radial-gradient(circle at bottom right, rgba(255,200,0,0.1), transparent 35%);
+      z-index:-2;
+    }
+
+    .particles{
+      position:fixed;
+      inset:0;
+      overflow:hidden;
+      z-index:-1;
+    }
+
+    .particle{
+      position:absolute;
+      width:4px;
+      height:4px;
+      background:orange;
+      border-radius:50%;
+      opacity:0.4;
+      animation:float 12s infinite linear;
+    }
+
+    @keyframes float{
+      from{
+        transform:translateY(100vh) translateX(0);
+      }
+      to{
+        transform:translateY(-100vh) translateX(100px);
+      }
+    }
+
+    .loader{
+      position:fixed;
+      inset:0;
+      background:#000;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      z-index:9999;
+      transition:1s;
+    }
+
+    .loader h1{
+      font-size:3rem;
+      color:#ff9f1c;
+      text-shadow:0 0 30px orange;
+      animation:pulse 2s infinite;
+    }
+
+    .loader p{
+      margin-top:10px;
+      color:#aaa;
+    }
+
+    @keyframes pulse{
+      0%,100%{
+        transform:scale(1);
+      }
+      50%{
+        transform:scale(1.05);
+      }
+    }
+
+    .hide-loader{
+      opacity:0;
+      pointer-events:none;
+    }
+
+    nav{
+      position:fixed;
+      top:20px;
+      left:50%;
+      transform:translateX(-50%);
+      width:90%;
+      max-width:1200px;
+      backdrop-filter:blur(20px);
+      background:rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:50px;
+      padding:15px 30px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      z-index:1000;
+    }
+
+    .logo{
+      font-size:1.5rem;
+      font-weight:800;
+      color:#ffb703;
+      text-shadow:0 0 15px orange;
+    }
+
+    .nav-links{
+      display:flex;
+      gap:20px;
+    }
+
+    .nav-links a{
+      color:white;
+      text-decoration:none;
+      transition:0.3s;
+    }
+
+    .nav-links a:hover{
+      color:#ffb703;
+    }
+
+    .hero{
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      padding:120px 20px;
+      position:relative;
+    }
+
+    .hero-content h1{
+      font-size:clamp(3rem,8vw,6rem);
+      font-weight:900;
+      line-height:1;
+      background:linear-gradient(to right,#fff,#ffb703);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+    }
+
+    .hero-content p{
+      margin-top:20px;
+      color:#bbb;
+      font-size:1.2rem;
+    }
+
+    .scan-box{
+      margin-top:40px;
+      display:inline-block;
+      padding:20px 30px;
+      border-radius:20px;
+      background:rgba(255,255,255,0.05);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(255,255,255,0.08);
+    }
+
+    .section-title{
+      text-align:center;
+      font-size:3rem;
+      margin-bottom:50px;
+      color:#ffb703;
+    }
+
+    .menu{
+      padding:100px 20px;
+      max-width:1400px;
+      margin:auto;
+    }
+
+    .category{
+      margin-bottom:100px;
+    }
+
+    .cards{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+      gap:30px;
+    }
+
+    .card{
+      position:relative;
+      overflow:hidden;
+      border-radius:30px;
+      padding:20px;
+      background:rgba(255,255,255,0.05);
+      backdrop-filter:blur(20px);
+      border:1px solid rgba(255,255,255,0.08);
+      transition:0.5s;
+      box-shadow:0 0 40px rgba(255,140,0,0.08);
+    }
+
+    .card:hover{
+      transform:translateY(-10px) rotateX(5deg);
+      box-shadow:0 0 50px rgba(255,140,0,0.3);
+    }
+
+    .card img{
+      width:100%;
+      height:220px;
+      object-fit:cover;
+      border-radius:20px;
+    }
+
+    .card h2{
+      margin-top:20px;
+      font-size:1.5rem;
+    }
+
+    .price{
+      color:#ffb703;
+      font-size:1.3rem;
+      margin:10px 0;
+    }
+
+    .card p{
+      color:#bbb;
+      line-height:1.6;
+    }
+
+    .buttons{
+      display:flex;
+      gap:10px;
+      margin-top:20px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      flex:1;
+      padding:14px;
+      border:none;
+      border-radius:14px;
+      cursor:pointer;
+      font-weight:700;
+      transition:0.4s;
+    }
+
+    .ar-btn{
+      background:linear-gradient(135deg,#ff7b00,#ffb703);
+      color:black;
+      box-shadow:0 0 20px rgba(255,140,0,0.5);
+    }
+
+    .ar-btn:hover{
+      transform:scale(1.05);
+    }
+
+    .cart-btn{
+      background:#111;
+      color:white;
+      border:1px solid rgba(255,255,255,0.1);
+    }
+
+    .order-btn{
+      background:white;
+      color:black;
+    }
+
+    model-viewer{
+      width:100%;
+      height:400px;
+      margin-top:20px;
+      background:#111;
+      border-radius:20px;
+      display:none;
+    }
+
+    .reviews,
+    .stats,
+    footer{
+      padding:100px 20px;
+      text-align:center;
+    }
+
+    .review-grid,
+    .stats-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:30px;
+      max-width:1200px;
+      margin:auto;
+    }
+
+    .review,
+    .stat{
+      padding:30px;
+      border-radius:25px;
+      background:rgba(255,255,255,0.05);
+      backdrop-filter:blur(20px);
+    }
+
+    .stat h1{
+      color:#ffb703;
+      font-size:4rem;
+    }
+
+    footer{
+      border-top:1px solid rgba(255,255,255,0.08);
+    }
+
+    .socials{
+      margin-top:20px;
+      display:flex;
+      justify-content:center;
+      gap:20px;
+    }
+
+    .socials a{
+      color:#ffb703;
+      font-size:1.3rem;
+      text-decoration:none;
+    }
+
+    @media(max-width:768px){
+
+      nav{
+        padding:15px;
+      }
+
+      .nav-links{
+        display:none;
+      }
+
+      .hero-content h1{
+        font-size:3rem;
+      }
+
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- PARTICLES -->
+  <div class="particles"></div>
+
+  <!-- LOADER -->
+  <div class="loader" id="loader">
+    <h1>FutureDine</h1>
+    <p>Preparing immersive dining experience...</p>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <div class="logo">FutureDine</div>
+
+    <div class="nav-links">
+      <a href="#">Home</a>
+      <a href="#">Menu</a>
+      <a href="#">Reviews</a>
+      <a href="#">Order</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+
+    <div class="hero-content">
+
+      <h1>Luxury AR Dining Experience</h1>
+
+      <p>
+        Scan the QR • Preview food in AR • Order instantly
+      </p>
+
+      <div class="scan-box">
+        📱 Scan QR Code On Your Table
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- MENU -->
+  <section class="menu">
+
+    <h1 class="section-title">Digital AR Menu</h1>
+
+    <!-- BURGERS -->
+    <div class="category">
+
+      <h2 class="section-title">🍔 Burgers</h2>
+
+      <div class="cards">
+
+        <!-- CARD -->
+        <div class="card">
+
+          <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=1200&auto=format&fit=crop">
+
+          <h2>Classic Cheese Burger</h2>
+
+          <div class="price">$14</div>
+
+          <p>
+            Premium grilled beef patty with melted cheddar cheese and crispy lettuce.
+          </p>
+
+          <div class="buttons">
+
+            <button class="ar-btn">View in AR</button>
+
+            <button class="cart-btn">
+              Add to Cart
+            </button>
+
+            <button class="order-btn">
+              Order
+            </button>
+
+          </div>
+
+          <model-viewer
+            src="https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+            ar
+            ar-modes="scene-viewer quick-look webxr"
+            camera-controls
+            auto-rotate
+            shadow-intensity="1"
+            exposure="1">
+
+          </model-viewer>
+
+        </div>
+
+        <!-- CARD -->
+        <div class="card">
+
+          <img src="https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=1200&auto=format&fit=crop">
+
+          <h2>Double Patty Burger</h2>
+
+          <div class="price">$18</div>
+
+          <p>
+            Double beef layers with smoky sauce and golden cheese.
+          </p>
+
+          <div class="buttons">
+
+            <button class="ar-btn">View in AR</button>
+
+            <button class="cart-btn">Add to Cart</button>
+
+            <button class="order-btn">Order</button>
+
+          </div>
+
+          <model-viewer
+            src="https://modelviewer.dev/shared-assets/models/RobotExpressive.glb"
+            ar
+            ar-modes="scene-viewer quick-look webxr"
+            camera-controls
+            auto-rotate>
+
+          </model-viewer>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- PIZZA -->
+    <div class="category">
+
+      <h2 class="section-title">🍕 Pizza</h2>
+
+      <div class="cards">
+
+        <div class="card">
+
+          <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=1200&auto=format&fit=crop">
+
+          <h2>Pepperoni Pizza</h2>
+
+          <div class="price">$22</div>
+
+          <p>
+            Wood-fired pepperoni pizza with melted mozzarella.
+          </p>
+
+          <div class="buttons">
+
+            <button class="ar-btn">View in AR</button>
+
+            <button class="cart-btn">Add to Cart</button>
+
+            <button class="order-btn">Order</button>
+
+          </div>
+
+          <model-viewer
+            src="https://modelviewer.dev/shared-assets/models/NeilArmstrong.glb"
+            ar
+            ar-modes="scene-viewer quick-look webxr"
+            camera-controls
+            auto-rotate>
+
+          </model-viewer>
+
+        </div>
+
+        <div class="card">
+
+          <img src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?q=80&w=1200&auto=format&fit=crop">
+
+          <h2>Margherita Pizza</h2>
+
+          <div class="price">$19</div>
+
+          <p>
+            Fresh basil, tomato sauce, mozzarella, and olive oil.
+          </p>
+
+          <div class="buttons">
+
+            <button class="ar-btn">View in AR</button>
+
+            <button class="cart-btn">Add to Cart</button>
+
+            <button class="order-btn">Order</button>
+
+          </div>
+
+          <model-viewer
+            src="https://modelviewer.dev/shared-assets/models/ShopifyModels/Chair.glb"
+            ar
+            ar-modes="scene-viewer quick-look webxr"
+            camera-controls
+            auto-rotate>
+
+          </model-viewer>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- COFFEE -->
+    <div class="category">
+
+      <h2 class="section-title">☕ Coffee</h2>
+
+      <div class="cards">
+
+        <div class="card">
+
+          <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=1200&auto=format&fit=crop">
+
+          <h2>Cappuccino Coffee</h2>
+
+          <div class="price">$8</div>
+
+          <p>
+            Rich espresso with steamed milk and silky foam.
+          </p>
+
+          <div class="buttons">
+
+            <button class="ar-btn">View in AR</button>
+
+            <button class="cart-btn">Add to Cart</button>
+
+            <button class="order-btn">Order</button>
+
+          </div>
+
+          <model-viewer
+            src="https://modelviewer.dev/shared-assets/models/Car.glb"
+            ar
+            ar-modes="scene-viewer quick-look webxr"
+            camera-controls
+            auto-rotate>
+
+          </model-viewer>
+
+        </div>
+
+        <div class="card">
+
+          <img src="https://images.unsplash.com/photo-1517701550927-30cf4ba1fcef?q=80&w=1200&auto=format&fit=crop">
+
+          <h2>Cold Coffee</h2>
+
+          <div class="price">$9</div>
+
+          <p>
+            Chilled creamy coffee with caramel drizzle and ice.
+          </p>
+
+          <div class="buttons">
+
+            <button class="ar-btn">View in AR</button>
+
+            <button class="cart-btn">Add to Cart</button>
+
+            <button class="order-btn">Order</button>
+
+          </div>
+
+          <model-viewer
+            src="https://modelviewer.dev/shared-assets/models/Horse.glb"
+            ar
+            ar-modes="scene-viewer quick-look webxr"
+            camera-controls
+            auto-rotate>
+
+          </model-viewer>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- REVIEWS -->
+  <section class="reviews">
+
+    <h1 class="section-title">Customer Reviews</h1>
+
+    <div class="review-grid">
+
+      <div class="review">
+        ⭐⭐⭐⭐⭐
+        <p>
+          “The AR food preview blew my mind. Felt futuristic.”
+        </p>
+      </div>
+
+      <div class="review">
+        ⭐⭐⭐⭐⭐
+        <p>
+          “Luxury restaurant experience without downloading an app.”
+        </p>
+      </div>
+
+      <div class="review">
+        ⭐⭐⭐⭐⭐
+        <p>
+          “Seeing the food in AR made ordering so much easier.”
+        </p>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- STATS -->
+  <section class="stats">
+
+    <h1 class="section-title">Live Statistics</h1>
+
+    <div class="stats-grid">
+
+      <div class="stat">
+        <h1>12K+</h1>
+        <p>Orders Served</p>
+      </div>
+
+      <div class="stat">
+        <h1>4.9</h1>
+        <p>Average Rating</p>
+      </div>
+
+      <div class="stat">
+        <h1>8K+</h1>
+        <p>AR Views</p>
+      </div>
+
+      <div class="stat">
+        <h1>99%</h1>
+        <p>Customer Satisfaction</p>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+
+    <h1 class="section-title">FutureDine</h1>
+
+    <p>
+      The Future of Restaurant Dining Experience
+    </p>
+
+    <div class="socials">
+      <a href="#">Instagram</a>
+      <a href="#">TikTok</a>
+      <a href="#">WhatsApp</a>
+    </div>
+
+  </footer>
+
+  <script>
+
+    // LOADER
+
+    window.addEventListener('load',()=>{
+
+      setTimeout(()=>{
+
+        document.getElementById('loader')
+        .classList.add('hide-loader');
+
+      },2500);
+
+    });
+
+    // PARTICLES
+
+    const particles = document.querySelector('.particles');
+
+    for(let i=0;i<60;i++){
+
+      const p = document.createElement('div');
+
+      p.classList.add('particle');
+
+      p.style.left = Math.random()*100 + '%';
+
+      p.style.animationDuration =
+      (Math.random()*10+10)+'s';
+
+      p.style.opacity = Math.random();
+
+      particles.appendChild(p);
+
+    }
+
+    // AR BUTTONS
+
+    const arButtons =
+    document.querySelectorAll('.ar-btn');
+
+    arButtons.forEach(btn=>{
+
+      btn.addEventListener('click',()=>{
+
+        const viewer =
+        btn.parentElement.parentElement
+        .querySelector('model-viewer');
+
+        viewer.style.display='block';
+
+        viewer.activateAR();
+
+      });
+
+    });
+
+    // CART
+
+    const cartButtons =
+    document.querySelectorAll('.cart-btn');
+
+    cartButtons.forEach(btn=>{
+
+      btn.addEventListener('click',()=>{
+
+        btn.innerText='Added ✓';
+
+        btn.style.background='#ffb703';
+        btn.style.color='black';
+
+      });
+
+    });
+
+    // ORDER
+
+    const orderButtons =
+    document.querySelectorAll('.order-btn');
+
+    orderButtons.forEach(btn=>{
+
+      btn.addEventListener('click',()=>{
+
+        alert('Order placed successfully!');
+
+      });
+
+    });
+
+  </script>
+
+</body>
+</html>
